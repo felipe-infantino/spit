@@ -13,7 +13,9 @@ Freestyle beats, vocal removal and more
 
 ## Backend
 
-- FastAPI
-- Uvicorn
-- Python
-- Docker
+- Hono
+
+## Database
+
+- Postgres 
+- Prisma
