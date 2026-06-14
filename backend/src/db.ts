@@ -25,6 +25,34 @@ export async function upsertUser(google_id: string, email: string, name: string,
     return user;
 }
 
+export async function createSong(data: {
+    id: string;
+    user_id: string;
+    title: string;
+    original_filename: string;
+    storage_key: string;
+    file_size: number;
+    mime_type: string;
+}) {
+    return prisma.song.create({ data });
+}
+
+export async function getSong(songId: string, userId: string) {
+    return prisma.song.findFirst({ where: { id: songId, user_id: userId } });
+}
+
+export async function deleteSong(songId: string, userId: string) {
+    return prisma.song.deleteMany({ where: { id: songId, user_id: userId } });
+}
+
+export async function updateSongStatus(songId: string, userId: string, status: 'pending' | 'uploaded' | 'failed') {
+    return prisma.song.updateMany({ where: { id: songId, user_id: userId }, data: { status } });
+}
+
+export async function getSongsByUser(userId: string) {
+    return prisma.song.findMany({ where: { user_id: userId }, orderBy: { created_at: 'desc' } });
+}
+
 export const connectDB = async () => {
     try {
         await prisma.$connect();

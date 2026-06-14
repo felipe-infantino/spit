@@ -10,6 +10,8 @@ export const env = {
     r2_access_key_id: process.env.R2_ACCESS_KEY_ID!,
     r2_secret_access_key: process.env.R2_SECRET_ACCESS_KEY!,
     r2_s3_endpoint: process.env.R2_S3_ENDPOINT!,
+    bucket_name: process.env.BUCKET_NAME!,
+    jwt_secret: process.env.JWT_SECRET!,
 }
 
 export function checkEnv() {

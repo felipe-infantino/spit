@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { GoogleLogin, googleLogout } from '@react-oauth/google'
 import './App.css'
+import UploadsPage from './UploadsPage'
 
 interface User {
-  id: number
+  id: string
   google_id: string
   email: string
   name: string
@@ -17,6 +18,7 @@ function App() {
   const [loading, setLoading] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
   const [showDropdown, setShowDropdown] = useState<boolean>(false)
+  const [page, setPage] = useState<'home' | 'uploads'>('home')
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   // Load user session from localStorage
@@ -47,7 +49,7 @@ function App() {
   const handleLoginSuccess = async (credentialResponse: any) => {
     setLoading(true)
     setError(null)
-    const token = credentialResponse.credential
+    const googleToken = credentialResponse.credential
 
     try {
       const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
@@ -56,7 +58,7 @@ function App() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token: googleToken }),
       })
 
       if (!response.ok) {
@@ -64,9 +66,10 @@ function App() {
         throw new Error(errData.detail || 'Failed to authenticate with backend')
       }
 
-      const userData = await response.json()
+      const { user: userData, token } = await response.json()
       setUser(userData)
       localStorage.setItem('spit_user', JSON.stringify(userData))
+      localStorage.setItem('spit_token', token)
     } catch (err: any) {
       console.error('Login Error:', err)
       setError(err.message || 'An error occurred during authentication.')
@@ -82,7 +85,9 @@ function App() {
   const handleLogout = () => {
     googleLogout()
     setUser(null)
+    setPage('home')
     localStorage.removeItem('spit_user')
+    localStorage.removeItem('spit_token')
     setShowDropdown(false)
   }
 
@@ -108,6 +113,24 @@ function App() {
             SPIT
           </span>
         </div>
+
+        {/* Center: Nav links (authenticated only) */}
+        {user && (
+          <div className="flex items-center space-x-1">
+            <button
+              onClick={() => setPage('home')}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${page === 'home' ? 'bg-(--accent-bg) text-(--accent)' : 'text-(--text) hover:bg-(--code-bg)'}`}
+            >
+              Home
+            </button>
+            <button
+              onClick={() => setPage('uploads')}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${page === 'uploads' ? 'bg-(--accent-bg) text-(--accent)' : 'text-(--text) hover:bg-(--code-bg)'}`}
+            >
+              Uploads
+            </button>
+          </div>
+        )}
 
         {/* Right: User profile / Google Login */}
         <div className="flex items-center space-x-4">
@@ -212,7 +235,9 @@ function App() {
           </div>
         )}
 
-        {user ? (
+        {user && page === 'uploads' ? (
+          <UploadsPage />
+        ) : user ? (
           /* Logged In View */
           <div className="gradient-card w-full rounded-2xl p-6 sm:p-8 text-center transition-all duration-300">
             <div className="relative inline-block mb-4">
@@ -286,11 +311,8 @@ function App() {
           /* Guest / Logged Out View */
           <div className="text-center py-8">
             <h1 className="text-5xl font-black text-[var(--text-h)] tracking-tight mb-4 leading-tight">
-              A Platform Built on <span className="logo-text">SPIT</span>
+              An educational Platform for freestyle rap
             </h1>
-            <p className="text-lg text-gray-500 max-w-xl mx-auto mb-10 leading-relaxed">
-              A secure starter template featuring Google Identity login on the frontend, and a Hono + PostgreSQL backend.
-            </p>
 
             <div className="gradient-card max-w-md mx-auto rounded-2xl p-6 border border-[var(--border)] text-left shadow-md">
               <h3 className="text-lg font-semibold text-[var(--text-h)] mb-3 flex items-center">
@@ -320,7 +342,7 @@ function App() {
 
       {/* Footer */}
       <footer className="w-full py-6 text-center text-xs text-gray-400 border-t border-[var(--border)] mt-auto">
-        &copy; {new Date().getFullYear()} SPIT Template. Powered by React, Vite, Hono, and Postgres.
+        &copy; {new Date().getFullYear()} SPIT. Powered by React, Vite, Hono, and Postgres.
       </footer>
     </div>
   )
