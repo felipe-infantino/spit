@@ -1,22 +1,12 @@
+import './env.ts';
 import { Hono } from 'hono';
 import { serve } from '@hono/node-server';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
-import dotenv from 'dotenv';
-import { PrismaClient } from '@prisma/client';
-
 import { verifyGoogleToken } from './auth.js';
-import { PrismaPg } from "@prisma/adapter-pg";
+import { connectDB, disconnectDB, upsertUser } from './db.js';
 
 
-// Load environment variables
-dotenv.config();
-
-const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL!,
-});
-
-const prisma = new PrismaClient({ adapter });
 const app = new Hono();
 
 // Global Error Handler to format errors exactly like FastAPI (using { detail: "..." })
@@ -80,18 +70,7 @@ app.post('/api/auth/google/login', async (c) => {
 
   // 2. Upsert user via Prisma
   try {
-    const user = await prisma.user.upsert({
-      where: { google_id },
-      update: {
-        last_login_at: new Date(),
-      },
-      create: {
-        google_id,
-        email,
-        name,
-        picture_url,
-      },
-    });
+    const user = await upsertUser(google_id, email, name, picture_url);
 
     console.log(`User logged in: ${email}`);
     return c.json(user);
@@ -108,8 +87,7 @@ const port = 8000;
 
 async function main() {
   try {
-    await prisma.$connect();
-    console.log('Database connected successfully via Prisma.');
+    connectDB();
 
     serve({
       fetch: app.fetch,
@@ -126,12 +104,12 @@ async function main() {
 
 // Graceful shutdown
 process.on('SIGINT', async () => {
-  await prisma.$disconnect();
+  await disconnectDB();
   process.exit(0);
 });
 
 process.on('SIGTERM', async () => {
-  await prisma.$disconnect();
+  await disconnectDB();
   process.exit(0);
 });
 
